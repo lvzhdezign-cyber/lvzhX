@@ -1,0 +1,29 @@
+workflows:
+  lvzhX-unsigned-build:
+    name: lvzhX Unsigned Build
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+      - name: Build unsigned .app (no signing needed)
+        script: |
+          xcodebuild -project lvzhX.xcodeproj \
+            -scheme lvzhX \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build
+      - name: Package as .ipa (unsigned — Sideloadly will sign it)
+        script: |
+          mkdir -p build/Payload
+          cp -r build/Build/Products/Release-iphoneos/lvzhX.app build/Payload/
+          cd build && zip -r ../lvzhX-unsigned.ipa Payload
+    artifacts:
+      - lvzhX-unsigned.ipa
